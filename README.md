@@ -50,20 +50,38 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ## Deploying without Docker
 
-Templates are in [deploy/](deploy/). The service file assumes both repos are
-checked out under `/opt/nocroft`.
+Templates are in [deploy/](deploy/). Both repos go in `/opt/nocroft`. You
+own the files, so you work there as in a home folder. The service runs as
+a separate user, `nocroft`, which can only read them.
 
-1. Install Python 3.11+, Node 20+ and [Caddy](https://caddyserver.com/docs/install) on the server.
-2. Check out `nocroft-backend` and `nocroft-se` side by side.
-3. In `nocroft-se`: `npm ci && npm run build`.
-4. In `nocroft-backend`: `python3 -m venv .venv && .venv/bin/pip install -e .` (the `-e` makes the checkout itself the code that runs, so a `git pull` is enough to update).
-5. Create `.env` from `example.env` and `chmod 600 .env`.
-6. Install `deploy/nocroft-backend.service` (steps are in the file).
-7. Stop Traefik and the old containers, then install `deploy/Caddyfile` as `/etc/caddy/Caddyfile` and `sudo systemctl reload caddy`.
-8. Put the new `STREAM_SECRET` on each camera and switch them to tiny-http-streamer.
+1. Install Python 3.11+, Node 22.13+ or 24+ and [Caddy](https://caddyserver.com/docs/install) on the server.
+2. Create the folder as yours, and the user the service runs as:
+
+   ```sh
+   sudo mkdir -p /opt/nocroft
+   sudo chown $USER: /opt/nocroft
+   sudo useradd --system --home /opt/nocroft --shell /usr/sbin/nologin nocroft
+   ```
+
+3. Check out `nocroft-backend` and `nocroft-se` side by side in `/opt/nocroft`.
+4. In `nocroft-se`: `npm ci && npm run build`.
+5. In `nocroft-backend`: `python3 -m venv .venv && .venv/bin/pip install -e .` (the `-e` makes the checkout itself the code that runs, so a `git pull` is enough to update).
+6. Create `.env` from `example.env` and fill it in. It holds the secrets, so let only you and the service read it:
+
+   ```sh
+   cp example.env .env
+   sudo chown $USER:nocroft .env
+   chmod 640 .env
+   ```
+
+   The service does not start if it cannot read this file.
+
+7. Install `deploy/nocroft-backend.service` (steps are in the file).
+8. Stop Traefik and the old containers, then install `deploy/Caddyfile` as `/etc/caddy/Caddyfile` and `sudo systemctl reload caddy`.
+9. Put the new `STREAM_SECRET` on each camera and switch them to tiny-http-streamer.
 
 Old cameras running tiny-webrtc-streamer cannot talk to this backend, so
-steps 7 and 8 belong together. Afterwards the TURN server and the MQTT
+steps 8 and 9 belong together. Afterwards the TURN server and the MQTT
 broker are no longer used by anything here.
 
 To update later: `git pull`, rebuild the frontend if it changed, then

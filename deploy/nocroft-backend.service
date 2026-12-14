@@ -10,10 +10,12 @@ Wants=network-online.target
 After=network-online.target
 
 [Service]
-# A dedicated user with no login: sudo useradd --system --home /opt/nocroft nocroft
+# A dedicated user with no login, which only reads the files. Create it with:
+#   sudo useradd --system --home /opt/nocroft --shell /usr/sbin/nologin nocroft
 User=nocroft
 WorkingDirectory=/opt/nocroft/nocroft-backend
-# Holds USERS, JWT_SECRET and STREAM_SECRET. Keep it private: chmod 600 .env
+# Holds USERS, JWT_SECRET and STREAM_SECRET. This user must be able to read
+# it and nobody else should: sudo chown $USER:nocroft .env && chmod 640 .env
 EnvironmentFile=/opt/nocroft/nocroft-backend/.env
 # One process only: the connected cameras live in its memory.
 # It listens on 127.0.0.1:8080; Caddy in front handles HTTPS.
