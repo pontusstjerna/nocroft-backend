@@ -1,27 +1,41 @@
 """The application: API routes plus the built frontend, in one process.
 
-Run with a single worker. The connected cameras live in this process's
-memory, so a second worker would not see them.
+Start it with ``python nocroft_backend/main.py``. It runs as a single
+process: the connected cameras live in its memory, so a second worker would
+not see them.
 """
 
 from __future__ import annotations
 
+import argparse
 import logging
+import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import uvicorn
 from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import auth, cameras
-from .cameras import CameraHub, Timing
-from .config import Settings
+if __name__ == "__main__":
+    # Run as a file, Python looks for imports next to this file. Point it at
+    # this checkout instead, so the code here runs and not an installed copy.
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from nocroft_backend import auth, cameras  # noqa: E402
+from nocroft_backend.cameras import CameraHub, Timing  # noqa: E402
+from nocroft_backend.config import ConfigError, Settings  # noqa: E402
 
 log = logging.getLogger("nocroft")
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8080
+# The only proxy whose X-Forwarded-For is believed: Caddy on this machine.
+TRUSTED_PROXY = "127.0.0.1"
 
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -123,7 +137,39 @@ def _serve_frontend(app: FastAPI, dist: Path) -> None:
 
 
 def app_from_env() -> FastAPI:
-    """Entry point for uvicorn: ``uvicorn --factory nocroft_backend.main:app_from_env``."""
+    """The app configured from the environment and ``.env`` in the working directory."""
     load_dotenv(find_dotenv(usecwd=True))
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     return create_app(Settings.from_env())
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run the nocroft.se backend.")
+    parser.add_argument(
+        "--host",
+        default=DEFAULT_HOST,
+        help="address to listen on (default: %(default)s, reachable only from this machine)",
+    )
+    parser.add_argument(
+        "--port", type=int, default=DEFAULT_PORT, help="port to listen on (default: %(default)s)"
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        app = app_from_env()
+    except ConfigError as error:
+        sys.exit(f"Configuration error: {error}")
+
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        proxy_headers=True,
+        forwarded_allow_ips=TRUSTED_PROXY,
+        access_log=False,
+        timeout_graceful_shutdown=5,
+    )
+
+
+if __name__ == "__main__":
+    main()

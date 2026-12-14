@@ -35,7 +35,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from .auth import require_user
+from nocroft_backend.auth import require_user
 
 log = logging.getLogger("nocroft.cameras")
 

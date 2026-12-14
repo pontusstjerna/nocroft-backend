@@ -16,13 +16,8 @@ WorkingDirectory=/opt/nocroft/nocroft-backend
 # Holds USERS, JWT_SECRET and STREAM_SECRET. Keep it private: chmod 600 .env
 EnvironmentFile=/opt/nocroft/nocroft-backend/.env
 # One process only: the connected cameras live in its memory.
-# It listens on localhost; Caddy in front handles HTTPS.
-ExecStart=/opt/nocroft/nocroft-backend/.venv/bin/uvicorn \
-    --factory nocroft_backend.main:app_from_env \
-    --host 127.0.0.1 --port 8080 \
-    --proxy-headers --forwarded-allow-ips 127.0.0.1 \
-    --no-access-log \
-    --timeout-graceful-shutdown 5
+# It listens on 127.0.0.1:8080; Caddy in front handles HTTPS.
+ExecStart=/opt/nocroft/nocroft-backend/.venv/bin/python nocroft_backend/main.py
 Restart=always
 RestartSec=3
 

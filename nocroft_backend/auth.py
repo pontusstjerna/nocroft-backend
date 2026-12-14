@@ -11,8 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .config import Settings
-from .passwords import verify_password
+from nocroft_backend.config import Settings
+from nocroft_backend.passwords import verify_password
 
 SESSION_COOKIE = "session"
 JWT_ALGORITHM = "HS256"

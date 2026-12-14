@@ -6,7 +6,7 @@ import argparse
 import getpass
 import sys
 
-from .passwords import hash_password
+from nocroft_backend.passwords import hash_password
 
 MIN_PASSWORD_LENGTH = 12
 

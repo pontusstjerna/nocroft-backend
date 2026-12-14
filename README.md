@@ -16,9 +16,10 @@ Docker, WebRTC, TURN, MQTT or socket.io any more.
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
 cp example.env .env          # then fill it in, see below
-.venv/bin/uvicorn --factory nocroft_backend.main:app_from_env --port 8080
+.venv/bin/python nocroft_backend/main.py
 ```
 
+It listens on http://127.0.0.1:8080. `--port` and `--host` change that.
 Python 3.11 or newer. For local use over plain http, set `COOKIE_SECURE=false`.
 
 The frontend is served from `../nocroft-se/dist` (override with
@@ -55,7 +56,7 @@ checked out under `/opt/nocroft`.
 1. Install Python 3.11+, Node 20+ and [Caddy](https://caddyserver.com/docs/install) on the server.
 2. Check out `nocroft-backend` and `nocroft-se` side by side.
 3. In `nocroft-se`: `npm ci && npm run build`.
-4. In `nocroft-backend`: `python3 -m venv .venv && .venv/bin/pip install .`
+4. In `nocroft-backend`: `python3 -m venv .venv && .venv/bin/pip install -e .` (the `-e` makes the checkout itself the code that runs, so a `git pull` is enough to update).
 5. Create `.env` from `example.env` and `chmod 600 .env`.
 6. Install `deploy/nocroft-backend.service` (steps are in the file).
 7. Stop Traefik and the old containers, then install `deploy/Caddyfile` as `/etc/caddy/Caddyfile` and `sudo systemctl reload caddy`.
@@ -92,4 +93,4 @@ nothing for 15 seconds.
 - The session is a signed token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, so page scripts cannot read it and other sites cannot use it.
 - Logging out clears the cookie in that browser. A copied token stays valid until it expires; change `JWT_SECRET` to invalidate all sessions at once.
 - Every camera shares `STREAM_SECRET`. Anyone who has it can register a camera under any free name, but cannot view anything. If a device is lost, change the secret on the server and on the remaining cameras.
-- The login throttle trusts the client address from the proxy. Keep uvicorn bound to 127.0.0.1 behind Caddy, as in the service template.
+- The login throttle trusts the client address from the proxy. Keep the backend on 127.0.0.1 (the default) behind Caddy, and do not start it with `--host 0.0.0.0` on the server.
