@@ -12,7 +12,8 @@ from pathlib import Path
 
 MIN_SECRET_LENGTH = 32
 DEFAULT_SESSION_HOURS = 24 * 7
-DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "nocroft-se" / "dist"
+# Relative to the working directory: the two repos checked out side by side.
+DEFAULT_FRONTEND_DIST = Path("..") / "nocroft-se" / "dist"
 
 
 class ConfigError(RuntimeError):

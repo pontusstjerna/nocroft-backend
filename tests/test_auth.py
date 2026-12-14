@@ -131,3 +131,16 @@ def test_frontend_is_served_with_spa_fallback(client: TestClient) -> None:
 @pytest.mark.parametrize("path", ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/../../secret.txt"])
 def test_frontend_cannot_read_outside_its_folder(client: TestClient, path: str) -> None:
     assert "outside the frontend folder" not in client.get(path).text
+
+
+def test_frontend_folder_defaults_to_the_sibling_repo(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, password_hash: str
+) -> None:
+    monkeypatch.setenv("USERS", f"{USERNAME}:{password_hash}")
+    monkeypatch.setenv("JWT_SECRET", "j" * 48)
+    monkeypatch.setenv("STREAM_SECRET", "s" * 48)
+    monkeypatch.delenv("FRONTEND_DIST", raising=False)
+    backend = tmp_path / "nocroft-backend"
+    backend.mkdir()
+    monkeypatch.chdir(backend)
+    assert Settings.from_env().frontend_dist == (tmp_path / "nocroft-se" / "dist").resolve()

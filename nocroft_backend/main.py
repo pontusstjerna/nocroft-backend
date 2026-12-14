@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from starlette.datastructures import MutableHeaders
@@ -124,6 +124,6 @@ def _serve_frontend(app: FastAPI, dist: Path) -> None:
 
 def app_from_env() -> FastAPI:
     """Entry point for uvicorn: ``uvicorn --factory nocroft_backend.main:app_from_env``."""
-    load_dotenv()
+    load_dotenv(find_dotenv(usecwd=True))
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     return create_app(Settings.from_env())

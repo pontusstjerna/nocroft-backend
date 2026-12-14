@@ -37,7 +37,7 @@ the three required values is missing or too short.
 | `USERS` | yes | `name:hash;name2:hash2`. Create an entry with `.venv/bin/nocroft-hash-password <name>`. Plaintext passwords are rejected. |
 | `JWT_SECRET` | yes | Signs the session cookie. At least 32 characters. Changing it logs everyone out. |
 | `STREAM_SECRET` | yes | The secret cameras present. At least 32 characters. |
-| `FRONTEND_DIST` | no | Folder with the built frontend. Default `../nocroft-se/dist`. |
+| `FRONTEND_DIST` | no | Folder with the built frontend. Default `../nocroft-se/dist`, relative to the working directory. |
 | `SESSION_HOURS` | no | How long a login lasts. Default 168 (7 days). |
 | `COOKIE_SECURE` | no | Default `true`. Set to `false` only for local http. |
 
