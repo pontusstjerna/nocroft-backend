@@ -1,6 +1,9 @@
-node_modules
-.vscode
 .env
+.venv
+__pycache__
+*.egg-info
+.pytest_cache
+.vscode
 .idea
-dist
 *.tar
+node_modules

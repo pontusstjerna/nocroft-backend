@@ -1,0 +1,13 @@
+# Template for /etc/caddy/Caddyfile. Caddy fetches and renews the HTTPS
+# certificate by itself. It needs ports 80 and 443, so Traefik must be
+# stopped first.
+
+nocroft.se {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy 127.0.0.1:8080 {
+		# Pass each camera frame on the moment it arrives.
+		flush_interval -1
+	}
+}

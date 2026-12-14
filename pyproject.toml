@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nocroft-backend"
+version = "2.0.0"
+description = "Backend for nocroft.se: login, camera streaming over HTTP, and the built frontend."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "websockets>=13",
+    "pyjwt>=2.8",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "httpx2>=2",
+]
+
+[project.scripts]
+nocroft-hash-password = "nocroft_backend.hash_password:main"
+
+[tool.setuptools.packages.find]
+include = ["nocroft_backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

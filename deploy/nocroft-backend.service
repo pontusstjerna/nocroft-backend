@@ -1,0 +1,43 @@
+# Template. Adjust User and the paths, then:
+#   sudo cp deploy/nocroft-backend.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now nocroft-backend
+#   journalctl -u nocroft-backend -f
+
+[Unit]
+Description=nocroft.se backend (FastAPI)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+# A dedicated user with no login: sudo useradd --system --home /opt/nocroft nocroft
+User=nocroft
+WorkingDirectory=/opt/nocroft/nocroft-backend
+# Holds USERS, JWT_SECRET and STREAM_SECRET. Keep it private: chmod 600 .env
+EnvironmentFile=/opt/nocroft/nocroft-backend/.env
+# One process only: the connected cameras live in its memory.
+# It listens on localhost; Caddy in front handles HTTPS.
+ExecStart=/opt/nocroft/nocroft-backend/.venv/bin/uvicorn \
+    --factory nocroft_backend.main:app_from_env \
+    --host 127.0.0.1 --port 8080 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 \
+    --no-access-log \
+    --timeout-graceful-shutdown 5
+Restart=always
+RestartSec=3
+
+# The service needs the network and read access to its own folders, nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
