@@ -102,6 +102,18 @@ def test_camera_runs_only_while_someone_watches(live: LiveServer) -> None:
             cam.recv(timeout=0.5)  # and nothing more once stopped
 
 
+def test_a_browser_can_ask_for_the_same_stream_under_a_plain_label(live: LiveServer) -> None:
+    # Safari fails a fetch of multipart/x-mixed-replace, so the site asks for this.
+    with device(live) as cam:
+        with watching(live, query="?plain=1&fps=30") as response:
+            assert response.headers["content-type"] == "application/octet-stream"
+            assert command(cam) == "start"
+            frames = parts(response)
+            for number in range(2):
+                cam.send(JPEG + bytes([number]))
+                assert next(frames) == JPEG + bytes([number])
+
+
 def test_switching_viewers_quickly_does_not_restart_the_camera(live: LiveServer) -> None:
     with device(live) as cam:
         with watching(live, query="?fps=1"):

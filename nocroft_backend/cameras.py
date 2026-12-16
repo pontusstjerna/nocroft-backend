@@ -41,6 +41,8 @@ log = logging.getLogger("nocroft.cameras")
 
 NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 BOUNDARY = "frame"
+MJPEG_TYPE = f"multipart/x-mixed-replace; boundary={BOUNDARY}"
+PLAIN_TYPE = "application/octet-stream"
 JPEG_MAGIC = b"\xff\xd8"
 MAX_FRAME_BYTES = 4 * 1024 * 1024
 MAX_CAMERAS = 64
@@ -327,15 +329,23 @@ async def stream_camera(
     name: str,
     request: Request,
     fps: float | None = Query(default=None, gt=0, le=60),
+    plain: bool = False,
     _user: str = Depends(require_user),
 ) -> MjpegResponse:
+    """Stream a camera as MJPEG.
+
+    ``plain`` sends the same bytes labelled as ``application/octet-stream``.
+    Safari, and so every browser on an iPhone, fails a ``fetch`` of a
+    multipart/x-mixed-replace response before any of it can be read. The web
+    page reads the stream with ``fetch``, so it asks for the plain label.
+    """
     hub: CameraHub = request.app.state.cameras
     camera = hub.get(name)
     if camera is None:
         raise HTTPException(status_code=404, detail="No such camera is connected.")
     return MjpegResponse(
         multipart(camera.frames(fps)),
-        media_type=f"multipart/x-mixed-replace; boundary={BOUNDARY}",
+        media_type=PLAIN_TYPE if plain else MJPEG_TYPE,
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
 

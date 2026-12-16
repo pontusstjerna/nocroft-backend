@@ -97,7 +97,7 @@ Everything is under `/api`. Browser routes need the session cookie.
 | `POST /api/logout` | Clears it. |
 | `GET /api/me` | The logged-in user and a greeting. 401 if not logged in. |
 | `GET /api/cameras` | Connected cameras: `name`, `streaming`, `viewers`, `connected_at`, `error`. |
-| `GET /api/cameras/{name}/stream` | The camera as `multipart/x-mixed-replace` JPEG frames. `?fps=1` limits the rate, for previews. |
+| `GET /api/cameras/{name}/stream` | The camera as `multipart/x-mixed-replace` JPEG frames. `?fps=1` limits the rate, for previews. `?plain=1` labels the same bytes `application/octet-stream`, which the web page needs because Safari cannot `fetch` the multipart type. |
 | `WS /api/devices/camera?name=…` | For cameras. Needs `Authorization: Bearer <STREAM_SECRET>`. |
 
 A camera is told to start when the first viewer opens its stream, gets a
