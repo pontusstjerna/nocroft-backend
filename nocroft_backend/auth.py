@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import random
 import time
 from collections import deque
@@ -110,6 +111,14 @@ class Sessions:
 class Credentials(BaseModel):
     username: str = Field(max_length=128)
     password: str = Field(max_length=1024)
+
+
+def bearer_matches(authorization: str | None, secret: str) -> bool:
+    """True if an ``Authorization`` header carries this secret as a bearer token."""
+    scheme, _, token = (authorization or "").partition(" ")
+    return scheme.lower() == "bearer" and hmac.compare_digest(
+        token.strip().encode(), secret.encode()
+    )
 
 
 def require_user(request: Request) -> str:

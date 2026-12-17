@@ -15,7 +15,6 @@ slow viewer skips frames instead of falling behind.
 from __future__ import annotations
 
 import asyncio
-import hmac
 import json
 import logging
 import re
@@ -35,7 +34,7 @@ from fastapi import (
 from fastapi.responses import StreamingResponse
 from starlette.types import Receive, Scope, Send
 
-from nocroft_backend.auth import require_user
+from nocroft_backend.auth import bearer_matches, require_user
 
 log = logging.getLogger("nocroft.cameras")
 
@@ -208,10 +207,7 @@ class CameraHub:
         self.cameras = {}
 
     def authorized(self, authorization: str | None) -> bool:
-        scheme, _, token = (authorization or "").partition(" ")
-        return scheme.lower() == "bearer" and hmac.compare_digest(
-            token.strip().encode(), self.secret.encode()
-        )
+        return bearer_matches(authorization, self.secret)
 
     def get(self, name: str) -> Camera | None:
         return self.cameras.get(name)

@@ -1,14 +1,16 @@
 # nocroft-backend
 
-The backend for nocroft.se, in Python with FastAPI. One process does three
+The backend for nocroft.se, in Python with FastAPI. One process does four
 things:
 
 - logs you in,
 - relays cameras to the browser as plain HTTP streams (MJPEG),
+- passes joystick commands and status between the browser and a robot,
 - serves the built frontend from [nocroft-se](../nocroft-se).
 
-Cameras connect with [tiny-http-streamer](../tiny-http-streamer). There is no
-Docker, WebRTC, TURN, MQTT or socket.io any more.
+Cameras connect with [tiny-http-streamer](../tiny-http-streamer). The robot
+is Microcat, from [RobotPi](../RobotPi). There is no Docker, WebRTC, TURN,
+MQTT or socket.io any more.
 
 ## Run it locally
 
@@ -37,7 +39,7 @@ the three required values is missing or too short.
 |---|---|---|
 | `USERS` | yes | `name:hash;name2:hash2`. Create an entry with `.venv/bin/nocroft-hash-password <name>`. Plaintext passwords are rejected. |
 | `JWT_SECRET` | yes | Signs the session cookie. At least 32 characters. Changing it logs everyone out. |
-| `STREAM_SECRET` | yes | The secret cameras present. At least 32 characters. |
+| `STREAM_SECRET` | yes | The secret cameras and robots present. At least 32 characters. |
 | `FRONTEND_DIST` | no | Folder with the built frontend. Default `../nocroft-se/dist`, relative to the working directory. |
 | `SESSION_HOURS` | no | How long a login lasts. Default 168 (7 days). |
 | `COOKIE_SECURE` | no | Default `true`. Set to `false` only for local http. |
@@ -99,16 +101,40 @@ Everything is under `/api`. Browser routes need the session cookie.
 | `GET /api/cameras` | Connected cameras: `name`, `streaming`, `viewers`, `connected_at`, `error`. |
 | `GET /api/cameras/{name}/stream` | The camera as `multipart/x-mixed-replace` JPEG frames. `?fps=1` limits the rate, for previews. `?plain=1` labels the same bytes `application/octet-stream`, which the web page needs because Safari cannot `fetch` the multipart type. |
 | `WS /api/devices/camera?name=…` | For cameras. Needs `Authorization: Bearer <STREAM_SECRET>`. |
+| `WS /api/robots/{name}/control` | For the page that drives a robot. Needs the session cookie. |
+| `WS /api/devices/robot?name=…` | For robots. Needs `Authorization: Bearer <STREAM_SECRET>`. |
 
 A camera is told to start when the first viewer opens its stream, gets a
 heartbeat every 30 seconds while someone watches, and is told to stop 5
 seconds after the last viewer leaves. A stream ends if the camera sends
 nothing for 15 seconds.
 
+### Robots
+
+The browser and the robot each hold one WebSocket to the server, and the
+server passes JSON messages between them. The browser may connect before the
+robot does.
+
+| Direction | Message | |
+|---|---|---|
+| browser to robot | `{"type": "drive", "x": 0.0, "y": 1.0}` | The joystick position, each axis from -1 to 1. Values outside are clamped. |
+| browser to robot | `{"type": "honk"}` | |
+| robot to browser | `{"type": "status", ...}` | Passed on as it is. The last one is kept for a browser that connects later. |
+| server to browser | `{"type": "online", "value": true}` | Whether the robot is connected. Sent first, and on every change. |
+| server to robot | `{"type": "driver", "connected": true}` | Whether a browser is connected. Sent first, and on every change. |
+
+Anything else from a browser is dropped, so a robot only ever gets these
+messages with sane values. When the browser leaves, the server sends the
+robot a `drive` with both axes at zero.
+
+One browser drives at a time. A second one takes over, and the first is
+closed with code 4001. A browser without a valid session is closed with 4401.
+
 ## Security notes
 
 - Passwords are stored as scrypt hashes. Five failed logins from one address block that address for 15 minutes.
 - The session is a signed token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, so page scripts cannot read it and other sites cannot use it.
 - Logging out clears the cookie in that browser. A copied token stays valid until it expires; change `JWT_SECRET` to invalidate all sessions at once.
-- Every camera shares `STREAM_SECRET`. Anyone who has it can register a camera under any free name, but cannot view anything. If a device is lost, change the secret on the server and on the remaining cameras.
+- Every camera and robot shares `STREAM_SECRET`. Anyone who has it can register a camera or a robot under any free name, but cannot view or drive anything. If a device is lost, change the secret on the server and on the remaining devices.
+- Driving a robot needs a login. The control WebSocket is authorized by the session cookie, which is `SameSite=Strict`, so a page on another site cannot open it in your name.
 - The login throttle trusts the client address from the proxy. Keep the backend on 127.0.0.1 (the default) behind Caddy, and do not start it with `--host 0.0.0.0` on the server.

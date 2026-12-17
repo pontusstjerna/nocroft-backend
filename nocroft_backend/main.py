@@ -26,9 +26,10 @@ if __name__ == "__main__":
     # this checkout instead, so the code here runs and not an installed copy.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from nocroft_backend import auth, cameras  # noqa: E402
+from nocroft_backend import auth, cameras, robots  # noqa: E402
 from nocroft_backend.cameras import CameraHub, Timing  # noqa: E402
 from nocroft_backend.config import ConfigError, Settings  # noqa: E402
+from nocroft_backend.robots import RobotHub  # noqa: E402
 
 log = logging.getLogger("nocroft")
 
@@ -103,10 +104,12 @@ def create_app(settings: Settings, timing: Timing | None = None) -> FastAPI:
     app.state.sessions = auth.Sessions(settings)
     app.state.login_throttle = auth.LoginThrottle()
     app.state.cameras = CameraHub(settings.stream_secret, timing)
+    app.state.robots = RobotHub(settings.stream_secret)
 
     app.add_middleware(SecurityHeaders)
     app.include_router(auth.router)
     app.include_router(cameras.router)
+    app.include_router(robots.router)
     _serve_frontend(app, settings.frontend_dist)
     return app
 
